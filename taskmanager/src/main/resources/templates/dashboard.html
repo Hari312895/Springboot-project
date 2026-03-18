@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Manager Dashboard</title>
+    <style>
+        body {
+          margin:0;
+          font-family: Arial, sans-serif;
+          background:#f4f6f9;
+        }
+
+        /* Header */
+        .header {
+          background:#4CAF50;
+          color:white;
+          padding:15px;
+          text-align:center;
+          font-size:22px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+          width:200px;
+          height:100vh;
+          background:#2c3e50;
+          position:fixed;
+          padding-top:20px;
+        }
+        .sidebar a {
+          display:block;
+          color:white;
+          padding:12px;
+          text-decoration:none;
+        }
+        .sidebar a:hover {
+          background:#1abc9c;
+        }
+
+        /* Main Content */
+        .main {
+          margin-left:210px;
+          padding:20px;
+        }
+
+        /* Cards */
+        .cards {
+          display:flex;
+          gap:20px;
+          flex-wrap:wrap;
+        }
+        .card {
+          background:white;
+          padding:20px;
+          width:200px;
+          border-radius:10px;
+          box-shadow:0 2px 8px rgba(0,0,0,0.2);
+          text-align:center;
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+          transform: scale(1.05);
+          box-shadow: 0 0 15px rgba(0,224,255,0.6);
+        }
+        .card h3 {
+          margin:10px 0;
+        }
+
+        button {
+          padding:10px 15px;
+          border:none;
+          background:#4CAF50;
+          color:white;
+          border-radius:5px;
+          cursor:pointer;
+          transition: background 0.3s ease;
+        }
+        button:hover {
+          background:#45a049;
+        }
+
+        /* Task list */
+        .task-list {
+          margin-top:20px;
+        }
+        .task-item {
+          background:#fff;
+          padding:10px;
+          margin:5px 0;
+          border-radius:6px;
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          box-shadow:0 1px 5px rgba(0,0,0,0.1);
+        }
+        .task-item.completed {
+          text-decoration: line-through;
+          color: gray;
+        }
+
+        /* Progress bar */
+        .progress-container {
+          margin-top:20px;
+          width:300px;
+          background:#ddd;
+          border-radius:10px;
+        }
+        .progress-bar {
+          height:20px;
+          background:#4CAF50;
+          border-radius:10px;
+          width:0%;
+          transition: width 0.5s ease;
+        }
+
+        /* Dark mode */
+        .dark {
+          background:#1e1e2f;
+          color:#fff;
+        }
+        .dark .card { background:#2a2a3d; color:#fff; }
+        .dark .task-item { background:#2a2a3d; color:#fff; }
+    </style>
+</head>
+<body>
+
+<div class="header">Task Manager Dashboard</div>
+
+<div class="sidebar">
+    <a href="#" onclick="showTasks('all')">Dashboard</a>
+    <a href="#" onclick="showTasks('pending')">My Tasks</a>
+    <a href="#" onclick="showTasks('completed')">Completed Tasks</a>
+    <a href="#">Profile</a>
+    <a href="/" onclick="return confirm('Logout?')">Logout</a>
+</div>
+
+<div class="main">
+    <h2>Welcome 👋</h2>
+    <p>Login Successful! Manage your tasks easily.</p>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Total Tasks</h3>
+            <p id="total">15</p>
+        </div>
+        <div class="card">
+            <h3>Completed</h3>
+            <p id="completed">10</p>
+        </div>
+        <div class="card">
+            <h3>Pending</h3>
+            <p id="pending">5</p>
+        </div>
+    </div>
+
+    <br>
+    <input type="text" id="searchBar" placeholder="Search tasks..." onkeyup="searchTasks()">
+    <br><br>
+    <button onclick="addTask()">Add New Task</button>
+    <button onclick="toggleTheme()">Toggle Dark Mode</button>
+
+    <div class="progress-container">
+        <div id="progressBar" class="progress-bar"></div>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+</div>
+
+<script>
+    let total = 15, completed = 10, pending = 5;
+    const taskList = document.getElementById("taskList");
+
+    function updateCards() {
+      document.getElementById("total").innerText = total;
+      document.getElementById("completed").innerText = completed;
+      document.getElementById("pending").innerText = pending;
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+      document.getElementById("progressBar").style.width = percent + "%";
+    }
+
+    function addTask() {
+      total++;
+      pending++;
+      updateCards();
+
+      const task = document.createElement("div");
+      task.className = "task-item";
+      task.innerHTML = `
+        <span>New Task #${total}</span>
+        <div>
+          <button onclick="completeTask(this)">Complete</button>
+          <button onclick="deleteTask(this)">Delete</button>
+        </div>
+      `;
+      taskList.appendChild(task);
+    }
+
+    function completeTask(button) {
+      const task = button.parentElement.parentElement;
+      if(!task.classList.contains("completed")) {
+        task.classList.add("completed");
+        completed++;
+        pending--;
+        updateCards();
+      }
+      button.remove();
+    }
+
+    function deleteTask(button) {
+      const task = button.parentElement.parentElement;
+      if(!task.classList.contains("completed")) {
+        pending--;
+      } else {
+        completed--;
+      }
+      total--;
+      task.remove();
+      updateCards();
+    }
+
+    function showTasks(type) {
+      const tasks = document.querySelectorAll(".task-item");
+      tasks.forEach(t => {
+        if(type === "all") t.style.display = "flex";
+        else if(type === "pending") t.style.display = t.classList.contains("completed") ? "none" : "flex";
+        else if(type === "completed") t.style.display = t.classList.contains("completed") ? "flex" : "none";
+      });
+    }
+
+    function searchTasks() {
+      const query = document.getElementById("searchBar").value.toLowerCase();
+      const tasks = document.querySelectorAll(".task-item");
+      tasks.forEach(t => {
+        t.style.display = t.innerText.toLowerCase().includes(query) ? "flex" : "none";
+      });
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+    }
+
+    updateCards();
+</script>
+
+</body>
+</html>
